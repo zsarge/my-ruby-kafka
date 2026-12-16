@@ -64,7 +64,7 @@ task :test, [:stage] => :ensure_test_image do |_, args|
   sh "docker", "run", "--rm",
      "--env", "CODECRAFTERS_REPOSITORY_DIR=/workspace",
      "--env", "CODECRAFTERS_TEST_CASES_JSON=#{test_cases}",
-     "--mount", "type=bind,src=#{__dir__},dst=/workspace",
+     "--volume", "#{__dir__}:/workspace:Z",
      "--workdir", "/workspace",
      TEST_IMAGE
 end
