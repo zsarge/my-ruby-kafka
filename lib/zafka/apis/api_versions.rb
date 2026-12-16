@@ -53,15 +53,11 @@ module Zafka
       apis = Zafka::APIRegistry::APIs
       client.write([apis.size + 1].pack("C"))
 
-      min_version = 0
-      max_version = 4
-      tag_buffer = 0
-
       apis.each do |api|
         client.write([
           api::API_KEY,
-          min_version,
-          max_version,
+          api::MIN_VERSION,
+          api::MAX_VERSION,
         ].pack("S>*"))
         write_tag_buffer(client)
       end
