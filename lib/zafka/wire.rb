@@ -5,20 +5,22 @@ module Zafka
     # https://github.com/codecrafters-io/build-your-own-kafka/blob/main/stage_descriptions/base-02-nv3.md
     Message = Struct.new(:message_size, :header, :body)
 
-    RequestHeader = Struct.new(
-      *%i[request_api_key   
-      request_api_version   
-      correlation_id  
-      client_id   
-      TAG_BUFFER]
-     )
+    RequestHeader = Struct.new(*%i[
+      request_api_key
+      request_api_version
+      correlation_id
+      client_id
+      TAG_BUFFER
+     ])
 
     def self.write_response(client)
       data = read_full_message(client)
       p [:data, data]
-      header = read_request_header(StringIO.new(data))
-      p [:header, header]
-      write_response_header(client, header)
+      req_header = read_request_header(StringIO.new(data))
+      p [:req_header, req_header]
+      write_response_header(client, req_header)
+
+      write_response_body(client)
     end
 
     private
@@ -32,12 +34,16 @@ module Zafka
       # https://github.com/codecrafters-io/build-your-own-kafka/blob/main/stage_descriptions/base-02-nv3.md#the-message_size-field
 
       message_size = 0x00_00_00_00
-      # correlation_id = 0x00_00_00_07 # hardcoded
       correlation_id = header.correlation_id
 
       header = [message_size, correlation_id].pack("l>2")
 
       client.write(header)
+    end
+
+    def self.write_response_body(client)
+      describe_log_dirs_code = 35 # https://kafka.apache.org/42/design/protocol/#The_Messages_DescribeLogDirs
+      client.write([describe_log_dirs_code].pack("s>"))
     end
 
     def self.read_request_header(client)

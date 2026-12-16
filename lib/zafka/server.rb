@@ -9,7 +9,7 @@ module Zafka
       loop do
         Thread.start(server.accept) do |client|
           Wire.write_response(client)
-          client.close
+          client.close # TODO: do I even need this?
         end
       end
     end
