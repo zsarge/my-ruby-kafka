@@ -3,9 +3,9 @@ require 'stringio'
 module Zafka
   module Wire
     # https://github.com/codecrafters-io/build-your-own-kafka/blob/main/stage_descriptions/base-02-nv3.md
-    Message = Struct.new(:message_size, :header, :body)
 
-    RequestHeader = Struct.new(*%i[
+    # what we get in the request
+    Request = Struct.new(*%i[
       request_api_key
       request_api_version
       correlation_id
@@ -16,11 +16,16 @@ module Zafka
     def self.write_response(client)
       data = read_full_message(client)
       p [:data, data]
-      req_header = read_request_header(StringIO.new(data))
-      p [:req_header, req_header]
-      write_response_header(client, req_header)
+      request = read_request_header(StringIO.new(data))
+      p [:req_header, request]
+      # write_response_header(client, req_header)
 
-      write_response_body(client)
+      response_writer = StringIO.new
+      api = Zafka::APIRegistry.get_api_by_key(request.request_api_key)
+      api.handle_request(response_writer, request) # writes to the response_writer
+
+      write_response_header(client, response_writer.size, request)
+      client.write(response_writer.string)
     end
 
     private
@@ -30,20 +35,13 @@ module Zafka
       client.read(size)
     end
 
-    def self.write_response_header(client, header)
+    def self.write_response_header(client, message_size, request)
       # https://github.com/codecrafters-io/build-your-own-kafka/blob/main/stage_descriptions/base-02-nv3.md#the-message_size-field
 
-      message_size = 0x00_00_00_00
-      correlation_id = header.correlation_id
-
-      header = [message_size, correlation_id].pack("l>2")
+      header_size = 4
+      header = [message_size + header_size, request.correlation_id].pack("l>2")
 
       client.write(header)
-    end
-
-    def self.write_response_body(client)
-      describe_log_dirs_code = 35 # https://kafka.apache.org/42/design/protocol/#The_Messages_DescribeLogDirs
-      client.write([describe_log_dirs_code].pack("s>"))
     end
 
     def self.read_request_header(client)
@@ -53,7 +51,7 @@ module Zafka
       correlation_id = client.read(4).unpack1('l>')
       # client_id = ...
       # TAG_BUFFER = ...
-      RequestHeader.new(request_api_key, request_api_version, correlation_id)
+      Request.new(request_api_key, request_api_version, correlation_id)
     end
   end
 end
