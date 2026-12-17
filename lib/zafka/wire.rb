@@ -15,9 +15,10 @@ module Zafka
 
     def self.write_response(client)
       data = read_full_message(client)
-      p [:data, data]
+      dbg! [:data, data]
+      dbg! [:data_bytes, data.bytes]
       request = read_request_header(StringIO.new(data))
-      p [:req_header, request]
+      dbg! [:req_header, request]
       # write_response_header(client, req_header)
 
       response_writer = StringIO.new

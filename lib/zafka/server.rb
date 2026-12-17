@@ -13,11 +13,18 @@ module Zafka
   class Server
     def self.run
       server = TCPServer.new(9092)
+      dbg! "server started"
 
       loop do
         Thread.start(server.accept) do |client|
-          Wire.write_response(client)
-          client.close # TODO: do I even need this?
+          loop do
+            dbg! "connection accepted"
+            Wire.write_response(client)
+          end
+        rescue EOFError, NoMethodError, Errno::ECONNRESET
+          dbg! "client closed the connection"
+        ensure
+          client.close
         end
       end
     end
