@@ -10,7 +10,7 @@ module Zafka
       %i[API_KEY MIN_VERSION MAX_VERSION].each do |field|
         raise ArgumentError, "All APIs must include #{field}" unless api_module.constants.include? field
       end
-      raise ArgumentError, "All APIs must implement handle_request" unless api_module.methods.include? :handle_request
+      raise ArgumentError, "All APIs must implement handle_request" unless api_module.method_defined? :handle_request
       APIs.add(api_module)
     end
 

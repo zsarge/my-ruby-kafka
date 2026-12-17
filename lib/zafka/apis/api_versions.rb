@@ -1,36 +1,36 @@
 module Zafka
-  module APIVersions
+  class APIVersions < RequestHandler
+    include CommonParsing
     # This should tell you what API versions Zafka supports
     API_KEY = 0x12
     MIN_VERSION = 0
     MAX_VERSION = 4
 
-    def self.handle_request(response_writer, request_reader, standard_header)
-      write_response_body(response_writer, standard_header)
+    def handle_request
+      write_response_body
     end
 
-
-    def self.write_response_body(client, request)
-      unless (MIN_VERSION..MAX_VERSION).include? request.request_api_version
-        client.write([35].pack("s>")) # error_code for incorrect version
+    def write_response_body
+      unless (MIN_VERSION..MAX_VERSION).include? @standard_header.request_api_version
+        @request_writer.write([35].pack("s>")) # error_code for incorrect version
         # https://kafka.apache.org/42/design/protocol/#The_Messages_DescribeLogDirs
         return
       end
 
-      client.write([0].pack("s>")) # no error
+      @request_writer.write([0].pack("s>")) # no error
 
-      write_api_array(client, request)
+      write_api_array(@request_writer, @standard_header)
 
       ms_throttled = 0 # I have not implemented throttling
-      client.write([ms_throttled].pack("L>"))
-      write_tag_buffer(client)
+      @request_writer.write([ms_throttled].pack("L>"))
+      write_tag_buffer(@request_writer)
     end
 
     Zafka::APIRegistry.register(self)
 
     private
 
-    def self.write_api_array(client, request)
+    def write_api_array(client, request)
       apis = Zafka::APIRegistry::APIs
       client.write([apis.size + 1].pack("C"))
 
@@ -40,13 +40,8 @@ module Zafka
           api::MIN_VERSION,
           api::MAX_VERSION,
         ].pack("S>*"))
-        write_tag_buffer(client)
+        Response::write_tag_buffer(client)
       end
-    end
-
-    def self.write_tag_buffer(response_writer)
-      tag_buffer = 0
-      response_writer.write([tag_buffer].pack('C'))
     end
   end
 end

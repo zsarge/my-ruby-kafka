@@ -8,6 +8,7 @@ module Zafka
     MAX_VERSION = 0
 
     def handle_request
+      @response_header_version = 1
       request = read_request_body
       Response::write_response_header_v1(@request_writer, request.header.correlation_id)
       write_response_body
