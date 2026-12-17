@@ -30,7 +30,6 @@ module Zafka
 
     private
 
-
     def self.write_api_array(client, request)
       apis = Zafka::APIRegistry::APIs
       client.write([apis.size + 1].pack("C"))
