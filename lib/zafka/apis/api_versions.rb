@@ -26,12 +26,10 @@ module Zafka
       Response::write_tag_buffer(@response_writer)
     end
 
-    Zafka::APIRegistry.register(self)
-
     private
 
     def write_api_array(client, request)
-      apis = Zafka::APIRegistry::APIs
+      apis = Zafka::APIRegistry.apis.sort_by { |api| api::API_KEY }
       client.write([apis.size + 1].pack("C"))
 
       apis.each do |api|

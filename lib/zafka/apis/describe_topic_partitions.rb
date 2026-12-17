@@ -25,8 +25,6 @@ module Zafka
     def write_response_body request
     end
 
-    Zafka::APIRegistry.register(self)
-
     private
 
     DescribeTopicPartitionsRequest = Struct.new(*%i[

@@ -15,6 +15,8 @@ module Zafka
       server = TCPServer.new(9092)
       dbg! "server started"
 
+      APIRegistry.validate!
+
       loop do
         Thread.start(server.accept) do |client|
           loop do
