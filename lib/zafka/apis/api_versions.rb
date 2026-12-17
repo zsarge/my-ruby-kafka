@@ -12,18 +12,18 @@ module Zafka
 
     def write_response_body
       unless (MIN_VERSION..MAX_VERSION).include? @standard_header.request_api_version
-        @request_writer.write([35].pack("s>")) # error_code for incorrect version
+        @response_writer.write([35].pack("s>")) # error_code for incorrect version
         # https://kafka.apache.org/42/design/protocol/#The_Messages_DescribeLogDirs
         return
       end
 
-      @request_writer.write([0].pack("s>")) # no error
+      @response_writer.write([0].pack("s>")) # no error
 
-      write_api_array(@request_writer, @standard_header)
+      write_api_array(@response_writer, @standard_header)
 
       ms_throttled = 0 # I have not implemented throttling
-      @request_writer.write([ms_throttled].pack("L>"))
-      write_tag_buffer(@request_writer)
+      @response_writer.write([ms_throttled].pack("L>"))
+      Response::write_tag_buffer(@response_writer)
     end
 
     Zafka::APIRegistry.register(self)

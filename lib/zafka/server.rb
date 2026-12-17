@@ -21,8 +21,8 @@ module Zafka
             dbg! "connection accepted"
             Wire.write_response(client)
           end
-        rescue EOFError, NoMethodError, Errno::ECONNRESET
-          dbg! "client closed the connection"
+        rescue EOFError, NoMethodError, Errno::ECONNRESET => e
+          dbg! "client closed the connection", e, e.backtrace
         ensure
           client.close
         end

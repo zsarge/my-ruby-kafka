@@ -23,12 +23,13 @@ module Zafka
       handler = api.new(response_writer, request_io, request) # writes to the response_writer
       handler.handle_request
 
+      write_response_header(handler, client, response_writer.size, request)
       client.write(response_writer.string)
     end
 
     private
 
-    def read_request_header(client)
+    def self.read_request_header(client)
       # https://docs.ruby-lang.org/en/3.4/packed_data_rdoc.html
       request_api_key = client.read(2).unpack1('s>')
       request_api_version = client.read(2).unpack1('s>')
@@ -40,7 +41,7 @@ module Zafka
       RequestHeader.new(request_api_key, request_api_version, correlation_id, client_id)
     end
 
-    def write_response_header(handler, client, message_size, request)
+    def self.write_response_header(handler, client, message_size, request)
       case handler.response_header_version
       when 0
         write_response_header_v0(client, message_size, request)
@@ -51,7 +52,7 @@ module Zafka
       end
     end
 
-    def write_response_header_v0(client, message_size, request)
+    def self.write_response_header_v0(client, message_size, request)
       # https://github.com/codecrafters-io/build-your-own-kafka/blob/main/stage_descriptions/base-02-nv3.md#the-message_size-field
 
       header_size = 4
@@ -60,11 +61,10 @@ module Zafka
       client.write(header)
     end
 
-    def write_response_header_v1(response_writer, correlation_id)
+    def self.write_response_header_v1(client, message_size, request)
       header_size = 5
-      header = [message_size + header_size, request.correlation_id].pack("l>2")
-      client.write(header)
-      Response::write_tag_buffer(response_writer)
+      client.write([message_size + header_size, request.correlation_id].pack("l>2"))
+      Response::write_tag_buffer(client)
     end
 
     def self.read_full_message(client)
