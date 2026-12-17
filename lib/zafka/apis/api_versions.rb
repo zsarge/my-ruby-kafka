@@ -5,8 +5,8 @@ module Zafka
     MIN_VERSION = 0
     MAX_VERSION = 4
 
-    def self.handle_request(response_writer, request)
-      write_response_body(response_writer, request)
+    def self.handle_request(response_writer, request_reader, standard_header)
+      write_response_body(response_writer, standard_header)
     end
 
 
