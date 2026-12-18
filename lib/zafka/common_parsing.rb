@@ -14,9 +14,7 @@ module Zafka
 
       def read_compact_string(client)
         str_length = read_length(client)
-        str = client.read(str_length).unpack1('a*')
-        skip_topic_tag_buffer(client)
-        str
+        client.read(str_length).unpack1('a*')
       end
 
       def skip_topic_tag_buffer(client)
@@ -61,11 +59,10 @@ module Zafka
       def write_compact_string(response_writer, str)
         write_length(response_writer, str.size)
         response_writer.write(str) # ruby strs are already utf-8
-        write_tag_buffer(response_writer)
       end
 
       def write_uuid(response_writer, uuid_str)
-        bytes = uuid_str.gsub('-','').chars.map(&:to_i).pack('C*')
+        bytes = [uuid_str.delete('-')].pack('H*')
         response_writer.write(bytes)
       end
 

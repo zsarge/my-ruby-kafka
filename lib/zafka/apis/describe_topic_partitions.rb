@@ -46,13 +46,7 @@ module Zafka
 
     def write_response_body(request)
       response = get_unknown_topic(request)
-
-      Response::write_int32(@response_writer, response.throttle_time)
-      Response::write_compact_array(@response_writer, response.topics) do |response_writer, topic|
-        topic.write(response_writer)
-      end
-      Response::write_byte(@response_writer, response.next_cursor)
-      Response::write_tag_buffer(@response_writer)
+      response.write(@response_writer)
     end
 
     private
@@ -68,7 +62,16 @@ module Zafka
        throttle_time
        topics
        next_cursor
-    ])
+    ]) do
+      def write(w)
+        Response::write_int32(w, throttle_time)
+        Response::write_compact_array(w, topics) do |writer, topic|
+          topic.write(writer)
+        end
+        Response::write_byte(w, next_cursor)
+        Response::write_tag_buffer(w)
+      end
+    end
 
     TopicElement = Struct.new(*%i[
       error_code
@@ -83,8 +86,8 @@ module Zafka
         Response::write_compact_string(w, topic_name)
         Response::write_uuid(w, topic_id)
         Response::write_byte(w, is_internal ? 1 : 0)
-        # ignore partitions array at this time
         Response::write_compact_array(w,  partitions_array) do |client, ele|
+          # ignore partitions array at this time
           raise NotImplementedError
         end
         Response::write_uint32(w, topic_authorized_operations)
